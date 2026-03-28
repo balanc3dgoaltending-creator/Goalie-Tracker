@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, createContext, useContext } from "react";
 
-const COLORS = {
+const COLORS_DARK = {
   bg: "#0a0c10",
   surface: "#111318",
   card: "#161a22",
@@ -15,6 +15,25 @@ const COLORS = {
   muted: "#6b7280",
   dimmed: "#3d4452",
 };
+
+const COLORS_LIGHT = {
+  bg:         "#f0f4f8",
+  surface:    "#e2e8f0",
+  card:       "#ffffff",
+  border:     "#cbd5e1",
+  accent:     "#0099cc",
+  accentGlow: "rgba(0,153,204,0.12)",
+  gold:       "#b8860b",
+  red:        "#dc2626",
+  green:      "#16a34a",
+  purple:     "#7c3aed",
+  text:       "#0f172a",
+  muted:      "#64748b",
+  dimmed:     "#94a3b8",
+};
+
+const ThemeContext = createContext(COLORS_DARK);
+const useColors = () => useContext(ThemeContext);
 
 const QUOTES = [
   { text: "The more you sweat in practice, the less you bleed in battle.", author: "Patrick Roy" },
@@ -79,6 +98,7 @@ const save = (key, val) => {
 // ─── Sub-components ───────────────────────────────────────────────
 
 function Pill({ children, active, color, onClick }) {
+  const COLORS = useColors();
   return (
     <button
       onClick={onClick}
@@ -101,6 +121,7 @@ function Pill({ children, active, color, onClick }) {
 }
 
 function StarRating({ value, onChange, label }) {
+  const COLORS = useColors();
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ color: COLORS.muted, fontSize: 12, marginBottom: 6, textTransform: "uppercase", letterSpacing: 1 }}>{label}</div>
@@ -124,6 +145,7 @@ function StarRating({ value, onChange, label }) {
 }
 
 function Textarea({ label, value, onChange, placeholder, rows = 4 }) {
+  const COLORS = useColors();
   return (
     <div style={{ marginBottom: 18 }}>
       {label && <div style={{ color: COLORS.muted, fontSize: 12, marginBottom: 6, textTransform: "uppercase", letterSpacing: 1 }}>{label}</div>}
@@ -148,6 +170,7 @@ function Textarea({ label, value, onChange, placeholder, rows = 4 }) {
 }
 
 function NumberInput({ label, value, onChange, min = 0, max = 100, unit = "" }) {
+  const COLORS = useColors();
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ color: COLORS.muted, fontSize: 12, marginBottom: 6, textTransform: "uppercase", letterSpacing: 1 }}>{label}</div>
@@ -163,6 +186,7 @@ function NumberInput({ label, value, onChange, min = 0, max = 100, unit = "" }) 
 }
 
 function Section({ title, icon, children, accent }) {
+  const COLORS = useColors();
   return (
     <div style={{
       background: COLORS.card, borderRadius: 16,
@@ -186,6 +210,7 @@ function Section({ title, icon, children, accent }) {
 // ─── Tabs ──────────────────────────────────────────────────────────
 
 function QuoteCard({ quote }) {
+  const COLORS = useColors();
   return (
     <div style={{
       background: `linear-gradient(135deg, ${COLORS.gold}18, ${COLORS.card})`,
@@ -200,6 +225,7 @@ function QuoteCard({ quote }) {
 }
 
 function HomeTab({ entry, setEntry, streak }) {
+  const COLORS = useColors();
   const quote = QUOTES[new Date().getDay() % QUOTES.length];
   const toggleHabit = (id) => {
     const h = { ...(entry.habits || {}) };
@@ -318,6 +344,7 @@ function HomeTab({ entry, setEntry, streak }) {
 }
 
 function GameDayTab({ entry, setEntry }) {
+  const COLORS = useColors();
   const g = entry.game || {};
   const update = (k, v) => setEntry({ ...entry, game: { ...g, [k]: v } });
 
@@ -415,6 +442,7 @@ function GameDayTab({ entry, setEntry }) {
 }
 
 function PracticeTab({ entry, setEntry }) {
+  const COLORS = useColors();
   const p = entry.practice || {};
   const update = (k, v) => setEntry({ ...entry, practice: { ...p, [k]: v } });
   const toggleFocus = (f) => {
@@ -495,6 +523,7 @@ function PracticeTab({ entry, setEntry }) {
 }
 
 function VideoTab({ entry, setEntry }) {
+  const COLORS = useColors();
   const v = entry.video || {};
   const update = (k, val) => setEntry({ ...entry, video: { ...v, [k]: val } });
   const addNote = () => {
@@ -581,6 +610,7 @@ function VideoTab({ entry, setEntry }) {
 }
 
 function HistoryTab({ allEntries }) {
+  const COLORS = useColors();
   const [selected, setSelected] = useState(null);
   const dates = Object.keys(allEntries).sort((a, b) => b.localeCompare(a));
 
@@ -658,6 +688,19 @@ export default function GoalieJournal() {
   const [saved, setSaved] = useState(false);
   const saveTimer = useRef(null);
 
+  const [isDark, setIsDark] = useState(() => {
+    try { return localStorage.getItem("goalie_theme") !== "light"; }
+    catch { return true; }
+  });
+  const COLORS = isDark ? COLORS_DARK : COLORS_LIGHT;
+  const toggleTheme = () => {
+    setIsDark(d => {
+      const next = !d;
+      try { localStorage.setItem("goalie_theme", next ? "dark" : "light"); } catch {}
+      return next;
+    });
+  };
+
   const SAVES = "goalie_all_entries";
 
   const todayKey = today();
@@ -697,6 +740,7 @@ export default function GoalieJournal() {
   ];
 
   return (
+    <ThemeContext.Provider value={COLORS}>
     <div style={{
       background: COLORS.bg, minHeight: "100vh", fontFamily: "'DM Sans', 'Segoe UI', sans-serif",
       color: COLORS.text, maxWidth: 480, margin: "0 auto", position: "relative",
@@ -722,6 +766,20 @@ export default function GoalieJournal() {
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           {saved && <div style={{ fontSize: 11, color: COLORS.green, fontWeight: 600 }}>✓ Saved</div>}
           <div style={{ fontSize: 11, color: COLORS.muted }}>🔥 {streak} day{streak !== 1 ? "s" : ""}</div>
+          <button
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            style={{
+              background: "none",
+              border: `1.5px solid ${COLORS.border}`,
+              borderRadius: 20,
+              padding: "5px 10px",
+              cursor: "pointer",
+              fontSize: 16,
+              color: COLORS.muted,
+              transition: "all 0.2s",
+            }}
+          >{isDark ? "☀️" : "🌙"}</button>
         </div>
       </div>
 
@@ -764,5 +822,6 @@ export default function GoalieJournal() {
         ))}
       </div>
     </div>
+    </ThemeContext.Provider>
   );
 }
